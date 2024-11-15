@@ -85,7 +85,20 @@ struct ImuPublisher : public PacketCallback, PublisherHelperFunctions
 
         int pub_queue_size = 5;
         node.get_parameter("publisher_queue_size", pub_queue_size);
-        pub = node.create_publisher<sensor_msgs::msg::Imu>("/imu/data", pub_queue_size);
+        static const rmw_qos_profile_t rmw_qos_udp = 
+        {
+            RMW_QOS_POLICY_HISTORY_KEEP_LAST,
+            pub_queue_size,
+            RMW_QOS_POLICY_RELIABILITY_BEST_EFFORT,
+            RMW_QOS_POLICY_DURABILITY_VOLATILE,
+            RMW_QOS_DEADLINE_DEFAULT,
+            RMW_QOS_LIFESPAN_DEFAULT,
+            RMW_QOS_POLICY_LIVELINESS_SYSTEM_DEFAULT,
+            RMW_QOS_LIVELINESS_LEASE_DURATION_DEFAULT,
+            false
+        };
+        auto qos_udp = rclcpp::QoS(rclcpp::KeepLast(1), rmw_qos_udp);
+        pub = node.create_publisher<sensor_msgs::msg::Imu>("/imu/data", qos_udp);
 
         // REP 145: Conventions for IMU Sensor Drivers (http://www.ros.org/reps/rep-0145.html)
         variance_from_stddev_param("orientation_stddev", orientation_variance, node);
